@@ -165,15 +165,16 @@ button, input, textarea, select { font: inherit; }
 .profile-loading { padding: 12px; border-radius: 11px; background: #f8edf3; color: var(--muted); font-size: 12px; text-align: center; }
 .profile-photo-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
 .profile-photo-list > div { aspect-ratio: 1 / 1.12; position: relative; overflow: hidden; border: 1px solid #decbd6; border-radius: 12px; background: var(--paper-deep); }
-.profile-photo-list img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.profile-photo-list img { width: 100%; height: 100%; display: block; object-fit: contain; object-position: center; background: #f3edf1; }
 .profile-photo-list button { width: 25px; height: 25px; position: absolute; right: 5px; top: 5px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(38,28,35,.8); color: #fff; line-height: 1; cursor: pointer; }
 .profile-photo-list span { width: 20px; height: 20px; position: absolute; left: 5px; bottom: 5px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.9); color: var(--ink); font-size: 9px; font-weight: 900; }
 .form-success { margin: 0; padding: 10px 12px; border: 1px solid #b9d7c1; border-radius: 10px; background: #f0faf2; color: #327143; font-size: 12px; }
 .live-preview { position: sticky; top: 18px; padding: 17px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
 .live-preview > p { margin: 0 0 11px; color: var(--muted); font-size: 10px; font-weight: 800; }
 .preview-postcard { overflow: hidden; min-height: 430px; padding: 17px; border: 1px solid #e4cdd9; border-radius: 8px; background: linear-gradient(160deg, #fffefd 0 76%, #f9e3c8 76%); box-shadow: 0 17px 35px rgba(70,40,60,.12); }
-.preview-image { height: 220px; display: grid; place-items: center; overflow: hidden; border-radius: 6px; background: linear-gradient(140deg, #efafd0, #f5d19f); color: #742d55; font-family: ui-serif, Georgia, serif; font-size: 54px; font-weight: 900; }
-.preview-image img { width: 100%; height: 100%; object-fit: contain; background: #2e262c; }
+.preview-image { min-height: 220px; aspect-ratio: 4 / 5; display: grid; place-items: center; overflow: hidden; border-radius: 6px; background: linear-gradient(140deg, #efafd0, #f5d19f); color: #742d55; font-family: ui-serif, Georgia, serif; font-size: 54px; font-weight: 900; }
+.preview-image.has-photo { background: #f3edf1; }
+.preview-image > img.postcard-photo--contain { width: 100%; height: 100%; display: block; object-fit: contain !important; object-position: center center !important; background: #f3edf1; }
 .preview-postcard h2 { margin: 15px 0 3px; font-family: ui-serif, Georgia, serif; font-size: 26px; }
 .preview-postcard small { color: var(--muted); font-size: 10px; }
 .preview-postcard > p { margin: 13px 0; color: #5f4d58; font-size: 13px; line-height: 1.6; }
@@ -270,7 +271,7 @@ button, input, textarea, select { font: inherit; }
 .browse-postcard { min-width: 0; overflow: hidden; padding: 0; border: 1px solid #e1ced8; border-radius: 14px; background: #fff; color: var(--ink); text-align: left; cursor: pointer; box-shadow: 0 11px 28px rgba(64,38,55,.07); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; content-visibility: auto; contain-intrinsic-size: 430px; }
 .browse-postcard:hover { border-color: #d994b6; box-shadow: 0 18px 40px rgba(115,43,82,.13); transform: translateY(-3px) rotate(-.2deg); }
 .browse-postcard-photo { aspect-ratio: 4 / 3.1; position: relative; display: grid; place-items: center; overflow: hidden; background: linear-gradient(140deg, #efafd0, #f5d19f); color: #742d55; font-family: ui-serif, Georgia, serif; font-size: 54px; font-weight: 900; }
-.browse-postcard-photo img { width: 100%; height: 100%; object-fit: cover; }
+.browse-postcard-photo img { width: 100%; height: 100%; object-fit: contain; object-position: center; background: #f3edf1; }
 .browse-postcard-photo em { position: absolute; left: 10px; top: 10px; padding: 6px 8px; border-radius: 999px; background: rgba(49,36,46,.86); color: #fff; font-family: ui-sans-serif, sans-serif; font-size: 8px; font-style: normal; font-weight: 850; }
 .browse-postcard-copy { padding: 15px 16px 17px; }
 .browse-postcard-copy > div:first-child { display: flex; align-items: start; justify-content: space-between; gap: 8px; }

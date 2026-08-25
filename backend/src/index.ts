@@ -133,9 +133,24 @@ app.post('/api/uploads', requireAuth, upload.array('images', 5), asyncRoute(asyn
   if (!files.length) return res.status(400).json({ error: 'กรุณาเลือกรูปภาพ' });
   const hasCloudinary = config.cloudinary.cloudName && config.cloudinary.apiKey && config.cloudinary.apiSecret;
   if (hasCloudinary) {
-    cloudinary.config(config.cloudinary);
+    cloudinary.config({
+      cloud_name: config.cloudinary.cloudName,
+      api_key: config.cloudinary.apiKey,
+      api_secret: config.cloudinary.apiSecret,
+      secure: true,
+    });
     const images = await Promise.all(files.map((file) => new Promise<string>((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream({ folder: 'dear-ssru', resource_type: 'image' }, (error, result) => error || !result ? reject(error) : resolve(result.secure_url));
+      const stream = cloudinary.uploader.upload_stream(
+        { folder: 'dear-ssru', resource_type: 'image' },
+        (error, result) => {
+          if (error || !result) {
+            console.error('Cloudinary upload failed', error);
+            reject(new Error('อัปโหลดรูปไม่สำเร็จ กรุณาลองใหม่อีกครั้ง'));
+            return;
+          }
+          resolve(result.secure_url);
+        },
+      );
       stream.end(file.buffer);
     })));
     return res.status(201).json({ images });

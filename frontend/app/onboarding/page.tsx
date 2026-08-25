@@ -143,7 +143,7 @@ export default function OnboardingPage() {
         <aside className="live-preview">
           <p>ตัวอย่างโปสการ์ดของคุณ</p>
           <article className="preview-postcard">
-            <div className="preview-image">{allPreviews[0] ? <img src={allPreviews[0]} alt="ตัวอย่างรูปโปรไฟล์" /> : <span>{form.nickname.slice(0, 1) || '♡'}</span>}</div>
+            <div className={`preview-image ${allPreviews[0] ? 'has-photo' : ''}`}>{allPreviews[0] ? <img className="postcard-photo--contain" src={allPreviews[0]} alt="ตัวอย่างรูปโปรไฟล์แบบเต็มภาพ" /> : <span>{form.nickname.slice(0, 1) || '♡'}</span>}</div>
             <h2>{form.nickname || 'ชื่อเล่น'}, {form.age}</h2>
             <small>{[form.faculty, form.program, form.intention].filter(Boolean).join(' · ')}</small>
             <p>{form.bio || 'ข้อความแนะนำตัวของคุณจะปรากฏตรงนี้'}</p>
