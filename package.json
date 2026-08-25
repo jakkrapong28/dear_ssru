@@ -1,0 +1,23 @@
+{
+  "name": "dear-ssru",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "install:all": "npm install && npm --prefix frontend install && npm --prefix backend install",
+    "dev": "concurrently -n web,api -c magenta,cyan \"npm run dev:web\" \"npm run dev:api\"",
+    "dev:web": "npm --prefix frontend run dev",
+    "dev:api": "npm --prefix backend run dev",
+    "build": "npm run build:web && npm run build:api",
+    "build:web": "npm --prefix frontend run build",
+    "build:api": "npm --prefix backend run build",
+    "start:web": "npm --prefix frontend run start",
+    "start:api": "npm --prefix backend run start",
+    "lint": "npm --prefix frontend run lint && npm --prefix backend run typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.5"
+  }
+}
