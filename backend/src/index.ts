@@ -8,7 +8,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { v2 as cloudinary } from 'cloudinary';
 import { z } from 'zod';
 import { config, isSsruEmail } from './config.js';
-import { issueSession, requireAdmin, requireAuth, type AuthenticatedRequest } from './middleware/auth.js';
+import { clearSession, issueSession, requireAdmin, requireAuth, type AuthenticatedRequest } from './middleware/auth.js';
 import { connectStore, createReply, createReport, findOrCreateUser, getConversation, getInbox, getRandomPostcards, listReports, respondToReply, saveProfile, searchPostcards, sendConversationMessage } from './store.js';
 
 const app = express();
@@ -40,7 +40,7 @@ app.post('/api/auth/google', asyncRoute(async (req, res) => {
 }));
 
 app.post('/api/auth/logout', (_req, res) => {
-  res.clearCookie('dear_ssru_session');
+  clearSession(res);
   res.status(204).end();
 });
 

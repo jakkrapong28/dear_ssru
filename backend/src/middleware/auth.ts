@@ -5,15 +5,23 @@ import { config } from '../config.js';
 export type SessionClaims = { email: string; role: 'member' | 'admin' };
 export type AuthenticatedRequest = Request & { session?: SessionClaims };
 
+const sessionCookieOptions = () => ({
+  httpOnly: true,
+  sameSite: 'lax' as const,
+  secure: process.env.NODE_ENV === 'production',
+  path: '/',
+});
+
 export const issueSession = (res: Response, claims: SessionClaims) => {
-  const isProduction = process.env.NODE_ENV === 'production';
   const token = jwt.sign(claims, config.jwtSecret, { expiresIn: '7d' });
   res.cookie('dear_ssru_session', token, {
-    httpOnly: true,
-    sameSite: isProduction ? 'none' : 'lax',
-    secure: isProduction,
+    ...sessionCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
+};
+
+export const clearSession = (res: Response) => {
+  res.clearCookie('dear_ssru_session', sessionCookieOptions());
 };
 
 export const requireAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {

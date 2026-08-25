@@ -31,14 +31,15 @@
 - เปลี่ยน `JWT_SECRET` เป็นค่าสุ่มยาว
 - ใส่อีเมลเจ้าของเว็บเพียงบัญชีเดียวใน `OWNER_EMAIL` เมนูและ API ผู้ดูแลจะเปิดให้บัญชีนี้เท่านั้น
 - ใส่ Cloudinary credentials ทั้งสามค่า
-- ตั้ง `NEXT_PUBLIC_API_URL` เป็น URL ของ Express และ `WEB_ORIGIN` เป็น URL ของ Next.js
+- ตั้ง `BACKEND_URL` ที่ Vercel เป็น URL ของ Express ส่วนหน้าเว็บจะเรียก `/api` ผ่าน Vercel เพื่อให้คุกกี้ทำงานบน Safari และ Chrome มือถือ
+- ตั้ง `WEB_ORIGIN` ที่ Render เป็น URL ของ Next.js
 
 ## Deploy
 
 - ใช้ Git repository เดียวกันสำหรับทั้งสองบริการ
 - Frontend: Vercel ตั้ง Root Directory เป็น `frontend` แล้วอ่าน `frontend/vercel.json`
 - API: Render อ่าน `render.yaml`, ตั้ง Root Directory เป็น `backend`, ใช้ `npm run build`, `npm start` และตรวจ `/health`
-- ตั้ง `NEXT_PUBLIC_API_URL` และ `NEXT_PUBLIC_GOOGLE_CLIENT_ID` ที่ Vercel
+- ตั้ง `BACKEND_URL` และ `NEXT_PUBLIC_GOOGLE_CLIENT_ID` ที่ Vercel
 - ตั้งค่า MongoDB, Google, owner, CORS และ Cloudinary ตามรายการใน `render.yaml` ที่ Render
 - นำ URL ของ Vercel ไปใส่ `WEB_ORIGIN` ที่ Render และ Authorized JavaScript origins ใน Google Cloud
 
