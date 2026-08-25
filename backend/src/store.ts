@@ -78,6 +78,14 @@ const memory = {
   reports: [] as Array<Record<string, unknown>>,
 };
 
+const deliveryImageUrl = (value: unknown) => {
+  const url = String(value ?? '');
+  if (!url.includes('res.cloudinary.com') || !url.includes('/image/upload/')) return url;
+  return url.replace('/image/upload/', '/image/upload/c_limit,w_1600,q_auto:good,f_auto/');
+};
+
+const deliveryImages = (value: unknown) => Array.isArray(value) ? value.map(deliveryImageUrl).filter(Boolean) : [];
+
 let mongoReady = false;
 
 export async function connectStore() {
@@ -149,7 +157,7 @@ export async function getRandomPostcards(email: string, welcome: boolean) {
   let cards: Array<Record<string, unknown>>;
   if (mongoReady) {
     const rows = await PostcardModel.find({ published: true, ownerEmail: { $ne: normalized } }).lean();
-    cards = rows.map((row) => ({ ...row, id: String(row._id), _id: undefined, instagram: row.featured ? row.instagram : undefined, ownerEmail: undefined }));
+    cards = rows.map((row) => ({ ...row, id: String(row._id), _id: undefined, images: deliveryImages(row.images), instagram: row.featured ? row.instagram : undefined, ownerEmail: undefined }));
     if (welcome) await UserModel.updateOne({ email: normalized }, { $set: { featuredSeen: true } });
   } else {
     cards = memory.postcards
@@ -197,6 +205,7 @@ export async function searchPostcards(email: string, filters: SearchFilters) {
       ...row,
       id: String(row._id),
       _id: undefined,
+      images: deliveryImages(row.images),
       instagram: row.featured ? row.instagram : undefined,
       ownerEmail: undefined,
     }));
@@ -253,7 +262,7 @@ const publicPeer = (card: Record<string, unknown> | MemoryPostcard | null | unde
     intention: String(card.intention ?? ''),
     bio: String(card.bio ?? ''),
     interests: Array.isArray(card.interests) ? card.interests : [],
-    images: Array.isArray(card.images) ? card.images : [],
+    images: deliveryImages(card.images),
     instagram: includeInstagram ? String(card.instagram ?? '') : '',
   };
 };

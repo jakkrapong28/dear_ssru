@@ -117,7 +117,7 @@ export default function DiscoverPage() {
               }}
               onPointerCancel={() => { pointerStartX.current = null; }}
             >
-              {card.images?.[photoIndex] ? <img src={card.images[photoIndex]} alt={`${card.nickname} รูปที่ ${photoIndex + 1}`} /> : <span>{card.nickname.slice(0, 1)}</span>}
+              {card.images?.[photoIndex] ? <img src={card.images[photoIndex]} alt={`${card.nickname} รูปที่ ${photoIndex + 1}`} decoding="async" /> : <span>{card.nickname.slice(0, 1)}</span>}
               {card.images?.length > 1 ? <><button className="photo-arrow photo-arrow--left" type="button" onClick={previousPhoto} aria-label="รูปก่อนหน้า">‹</button><button className="photo-arrow photo-arrow--right" type="button" onClick={nextPhoto} aria-label="รูปถัดไป">›</button><span className="swipe-hint">แตะลูกศรหรือปัดเพื่อเปลี่ยนรูป</span></> : null}
               {card.images?.length > 1 ? <div className="photo-dots">{card.images.map((_, itemIndex) => <button key={itemIndex} aria-label={`ดูรูปที่ ${itemIndex + 1}`} className={photoIndex === itemIndex ? 'is-current' : ''} onClick={() => setPhotoIndex(itemIndex)} />)}</div> : null}
             </div>

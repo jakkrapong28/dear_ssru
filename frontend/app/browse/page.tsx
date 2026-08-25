@@ -93,7 +93,7 @@ export default function BrowsePage() {
         <div className="postcard-grid">
           {cards.map((card) => (
             <button className="browse-postcard" type="button" onClick={() => openCard(card)} key={card.id}>
-              <div className="browse-postcard-photo">{card.images?.[0] ? <img src={card.images[0]} alt="" /> : <span>{card.nickname.slice(0, 1)}</span>}{card.featured ? <em>เจ้าของเว็บแนะนำ</em> : null}</div>
+              <div className="browse-postcard-photo">{card.images?.[0] ? <img src={card.images[0]} alt="" loading="lazy" decoding="async" /> : <span>{card.nickname.slice(0, 1)}</span>}{card.featured ? <em>เจ้าของเว็บแนะนำ</em> : null}</div>
               <div className="browse-postcard-copy"><div><h3>{card.nickname}, {card.age}</h3><span>{card.intention}</span></div><p>{card.program || card.faculty}</p><blockquote>“{card.bio}”</blockquote><div className="tag-row">{card.interests.slice(0, 3).map((interest) => <span key={interest}>{interest}</span>)}</div></div>
             </button>
           ))}
@@ -106,7 +106,7 @@ export default function BrowsePage() {
         <div className="modal-backdrop" role="presentation" onMouseDown={() => setSelected(null)}>
           <section className="browse-detail-modal" role="dialog" aria-modal="true" aria-labelledby="browse-detail-title" onMouseDown={(event) => event.stopPropagation()}>
             <button className="modal-close" type="button" onClick={() => setSelected(null)} aria-label="ปิด">×</button>
-            <div className="browse-detail-photo">{selected.images?.[photoIndex] ? <img src={selected.images[photoIndex]} alt={`${selected.nickname} รูปที่ ${photoIndex + 1}`} /> : <span>{selected.nickname.slice(0, 1)}</span>}{selected.images.length > 1 ? <div className="photo-dots">{selected.images.map((_, index) => <button type="button" key={index} className={photoIndex === index ? 'is-current' : ''} onClick={() => setPhotoIndex(index)} aria-label={`ดูรูปที่ ${index + 1}`} />)}</div> : null}</div>
+            <div className="browse-detail-photo">{selected.images?.[photoIndex] ? <img src={selected.images[photoIndex]} alt={`${selected.nickname} รูปที่ ${photoIndex + 1}`} decoding="async" /> : <span>{selected.nickname.slice(0, 1)}</span>}{selected.images.length > 1 ? <div className="photo-dots">{selected.images.map((_, index) => <button type="button" key={index} className={photoIndex === index ? 'is-current' : ''} onClick={() => setPhotoIndex(index)} aria-label={`ดูรูปที่ ${index + 1}`} />)}</div> : null}</div>
             <div className="browse-detail-copy"><p className="eyebrow"><span>✦</span> {selected.featured ? selected.featureLabel : selected.intention}</p><h2 id="browse-detail-title">{selected.nickname}, {selected.age}</h2><small>{selected.faculty}<br />{selected.program}</small><blockquote>“{selected.bio}”</blockquote><div className="tag-row">{selected.interests.map((interest) => <span key={interest}>{interest}</span>)}</div>{selected.featured && selected.instagram ? <a className="featured-instagram" href={`https://instagram.com/${selected.instagram}`} target="_blank" rel="noreferrer">◎ @{selected.instagram}</a> : <><textarea value={message} maxLength={240} onChange={(event) => setMessage(event.target.value)} /><button className="primary-button" type="button" onClick={sendReply} disabled={sent[selected.id]}>{sent[selected.id] ? 'ส่งคำขอแล้ว ✓' : 'ส่งโปสการ์ดตอบกลับ'}</button></>}</div>
           </section>
         </div>

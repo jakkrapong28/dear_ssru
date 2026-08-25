@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import AppHeader from '@/components/AppHeader';
 import { FACULTIES, programsFor } from '@/lib/academics';
 import { apiFetch } from '@/lib/api';
+import { optimizeImageFile } from '@/lib/images';
 
 const intentions = ['หาเพื่อน', 'หาคนคุย', 'หาความสัมพันธ์'] as const;
 
@@ -76,7 +77,8 @@ export default function OnboardingPage() {
       let uploadedImages: string[] = [];
       if (files.length) {
         const payload = new FormData();
-        files.forEach((file) => payload.append('images', file));
+        const optimizedFiles = await Promise.all(files.map(optimizeImageFile));
+        optimizedFiles.forEach((file) => payload.append('images', file));
         uploadedImages = (await apiFetch<{ images: string[] }>('/api/uploads', { method: 'POST', body: payload })).images;
       }
       const result = await apiFetch<{ next: string }>('/api/profile', {
@@ -132,7 +134,7 @@ export default function OnboardingPage() {
           <label><span>เขียนถึงใครบางคน *</span><textarea minLength={10} maxLength={240} value={form.bio} onChange={(event) => setForm({ ...form, bio: event.target.value })} placeholder="เล่าให้เขารู้จักคุณใน 2–3 ประโยค" required /></label>
           <label><span>ความสนใจ 1–5 อย่าง *</span><input value={form.interests} onChange={(event) => setForm({ ...form, interests: event.target.value })} placeholder="ดนตรี, คาเฟ่, วิ่ง" required /></label>
           <label><span>Instagram (จะเปิดเมื่อคุณตอบรับเท่านั้น)</span><input value={form.instagram} onChange={(event) => setForm({ ...form, instagram: event.target.value })} placeholder="@username" /></label>
-          <label className="upload-field"><span>รูปภาพสูงสุด 5 รูป ({allPreviews.length}/5)</span><input type="file" accept="image/*" multiple disabled={allPreviews.length >= 5} onChange={(event) => { const selectedFiles = Array.from(event.target.files ?? []); setFiles((current) => [...current, ...selectedFiles].slice(0, 5 - existingImages.length)); event.currentTarget.value = ''; }} /><small>รูปละไม่เกิน 6 MB · เลือกเพิ่มทีละรอบได้ และกด × เพื่อลบรูป</small></label>
+          <label className="upload-field"><span>รูปภาพสูงสุด 5 รูป ({allPreviews.length}/5)</span><input type="file" accept="image/*" multiple disabled={allPreviews.length >= 5} onChange={(event) => { const selectedFiles = Array.from(event.target.files ?? []); setFiles((current) => [...current, ...selectedFiles].slice(0, 5 - existingImages.length)); event.currentTarget.value = ''; }} /><small>ระบบจะย่อรูปให้เหมาะกับมือถืออัตโนมัติ · เลือกเพิ่มทีละรอบได้ และกด × เพื่อลบรูป</small></label>
           {allPreviews.length ? <div className="profile-photo-list">{allPreviews.map((image, imageIndex) => <div key={`${image}-${imageIndex}`}><img src={image} alt={`รูปโปรไฟล์ ${imageIndex + 1}`} /><button type="button" onClick={() => removeImage(imageIndex)} aria-label={`ลบรูปที่ ${imageIndex + 1}`}>×</button><span>{imageIndex + 1}</span></div>)}</div> : null}
           {saved ? <p className="form-success" role="status">บันทึกการเปลี่ยนแปลงแล้ว ✓</p> : null}
           {error ? <p className="form-error" role="alert">{error}</p> : null}

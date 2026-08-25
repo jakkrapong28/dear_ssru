@@ -29,7 +29,44 @@ const timeLabel = (value: string) => {
 };
 
 function PeerPhoto({ peer }: { peer: Peer }) {
-  return <span className="inbox-avatar">{peer.images?.[0] ? <img src={peer.images[0]} alt="" /> : peer.nickname.slice(0, 1)}</span>;
+  return <span className="inbox-avatar">{peer.images?.[0] ? <img src={peer.images[0]} alt="" loading="lazy" /> : peer.nickname.slice(0, 1)}</span>;
+}
+
+function PeerPostcardModal({ peer, onClose }: { peer: Peer; onClose: () => void }) {
+  const [photoIndex, setPhotoIndex] = useState(0);
+
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [onClose]);
+
+  const previousPhoto = () => setPhotoIndex((current) => (current - 1 + peer.images.length) % peer.images.length);
+  const nextPhoto = () => setPhotoIndex((current) => (current + 1) % peer.images.length);
+
+  return (
+    <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
+      <section className="browse-detail-modal inbox-profile-modal" role="dialog" aria-modal="true" aria-labelledby="inbox-profile-title" onMouseDown={(event) => event.stopPropagation()}>
+        <button className="modal-close" type="button" onClick={onClose} aria-label="ปิดโปสการ์ด">×</button>
+        <div className="browse-detail-photo">
+          {peer.images?.[photoIndex] ? <img src={peer.images[photoIndex]} alt={`${peer.nickname} รูปที่ ${photoIndex + 1}`} decoding="async" /> : <span>{peer.nickname.slice(0, 1)}</span>}
+          {peer.images.length > 1 ? <>
+            <button className="photo-arrow photo-arrow--left" type="button" onClick={previousPhoto} aria-label="รูปก่อนหน้า">‹</button>
+            <button className="photo-arrow photo-arrow--right" type="button" onClick={nextPhoto} aria-label="รูปถัดไป">›</button>
+            <div className="photo-dots">{peer.images.map((_, index) => <button type="button" key={index} className={photoIndex === index ? 'is-current' : ''} onClick={() => setPhotoIndex(index)} aria-label={`ดูรูปที่ ${index + 1}`} />)}</div>
+          </> : null}
+        </div>
+        <div className="browse-detail-copy">
+          <p className="eyebrow"><span>✦</span> โปสการ์ดจากบทสนทนา</p>
+          <h2 id="inbox-profile-title">{peer.nickname}, {peer.age}</h2>
+          <small>{peer.faculty}<br />{peer.program}<br />กำลังมองหา: {peer.intention}</small>
+          <blockquote>“{peer.bio}”</blockquote>
+          <div className="tag-row">{peer.interests.map((interest) => <span key={interest}>{interest}</span>)}</div>
+          {peer.instagram ? <a className="featured-instagram" href={`https://instagram.com/${peer.instagram}`} target="_blank" rel="noreferrer">◎ @{peer.instagram}</a> : <span className="profile-no-instagram">ไม่ได้ใส่ Instagram</span>}
+        </div>
+      </section>
+    </div>
+  );
 }
 
 export default function InboxPage() {
@@ -42,40 +79,46 @@ export default function InboxPage() {
   const [workingId, setWorkingId] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [profilePeer, setProfilePeer] = useState<Peer | null>(null);
   const messageEnd = useRef<HTMLDivElement | null>(null);
+  const inboxRequestActive = useRef(false);
+  const conversationRequests = useRef(new Set<string>());
 
   const loadInbox = useCallback(async (silent = false) => {
+    if (inboxRequestActive.current || (silent && document.visibilityState === 'hidden')) return;
     try {
+      inboxRequestActive.current = true;
       if (!silent) setLoading(true);
       const result = await apiFetch<InboxResponse>('/api/inbox');
       setInbox(result);
       setActiveId((current) => current || result.conversations[0]?.id || '');
     } catch (reason) {
       if (!silent) setError(reason instanceof Error ? reason.message : 'โหลดกล่องข้อความไม่สำเร็จ');
-    } finally { if (!silent) setLoading(false); }
+    } finally { inboxRequestActive.current = false; if (!silent) setLoading(false); }
   }, []);
 
   const loadConversation = useCallback(async (conversationId: string, silent = false) => {
-    if (!conversationId) return;
+    if (!conversationId || conversationRequests.current.has(conversationId) || (silent && document.visibilityState === 'hidden')) return;
     try {
+      conversationRequests.current.add(conversationId);
       if (!silent) setChatLoading(true);
       const result = await apiFetch<ConversationResponse>(`/api/conversations/${conversationId}`);
       setChat(result);
     } catch (reason) {
       if (!silent) setError(reason instanceof Error ? reason.message : 'โหลดบทสนทนาไม่สำเร็จ');
-    } finally { if (!silent) setChatLoading(false); }
+    } finally { conversationRequests.current.delete(conversationId); if (!silent) setChatLoading(false); }
   }, []);
 
   useEffect(() => {
     const initial = window.setTimeout(() => loadInbox(), 0);
-    const timer = window.setInterval(() => loadInbox(true), 8000);
+    const timer = window.setInterval(() => loadInbox(true), 12000);
     return () => { window.clearTimeout(initial); window.clearInterval(timer); };
   }, [loadInbox]);
 
   useEffect(() => {
     if (!activeId) return;
     const initial = window.setTimeout(() => loadConversation(activeId), 0);
-    const timer = window.setInterval(() => loadConversation(activeId, true), 4000);
+    const timer = window.setInterval(() => loadConversation(activeId, true), 6000);
     return () => { window.clearTimeout(initial); window.clearInterval(timer); };
   }, [activeId, loadConversation]);
 
@@ -129,12 +172,13 @@ export default function InboxPage() {
 
         <section className="chat-panel">
           {chatLoading && !chat ? <div className="chat-empty">กำลังเปิดบทสนทนา…</div> : chat ? <>
-            <header className="chat-header"><PeerPhoto peer={chat.peer} /><div><h2>{chat.peer.nickname}, {chat.peer.age}</h2><p>{chat.peer.program || chat.peer.faculty}</p></div>{chat.peer.instagram ? <a href={`https://instagram.com/${chat.peer.instagram}`} target="_blank" rel="noreferrer">◎ @{chat.peer.instagram}</a> : <span className="no-instagram">ไม่ได้ใส่ Instagram</span>}</header>
+            <header className="chat-header"><button className="chat-peer-profile" type="button" onClick={() => setProfilePeer(chat.peer)} aria-label={`ดูโปสการ์ดของ ${chat.peer.nickname}`}><PeerPhoto peer={chat.peer} /><span><h2>{chat.peer.nickname}, {chat.peer.age}</h2><p>{chat.peer.program || chat.peer.faculty}</p><small>ดูโปสการ์ด</small></span></button>{chat.peer.instagram ? <a href={`https://instagram.com/${chat.peer.instagram}`} target="_blank" rel="noreferrer">◎ @{chat.peer.instagram}</a> : <span className="no-instagram">ไม่ได้ใส่ Instagram</span>}</header>
             <div className="message-list" aria-live="polite">{chat.messages.map((item) => <div className={`message-bubble ${item.sender === 'me' ? 'is-me' : 'is-them'}`} key={item.id}><p>{item.body}</p><time>{timeLabel(item.createdAt)}</time></div>)}<div ref={messageEnd} /></div>
             <form className="message-composer" onSubmit={sendMessage}><textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={1000} placeholder={`เขียนข้อความถึง ${chat.peer.nickname}`} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} /><button type="submit" disabled={sending || !draft.trim()} aria-label="ส่งข้อความ">{sending ? '…' : '➤'}</button></form>
           </> : <div className="chat-empty"><span>✉</span><h2>{loading ? 'กำลังเปิดกล่องข้อความ…' : 'เลือกบทสนทนาเพื่อเริ่มคุย'}</h2><p>{inbox.incoming.length ? 'หรืออ่านคำขอด้านซ้ายแล้วเลือกตอบรับก่อน' : 'ส่งโปสการ์ดตอบกลับจากหน้าค้นพบเพื่อเริ่มทำความรู้จัก'}</p></div>}
         </section>
       </section>
+      {profilePeer ? <PeerPostcardModal peer={profilePeer} onClose={() => setProfilePeer(null)} /> : null}
     </main>
   );
 }
