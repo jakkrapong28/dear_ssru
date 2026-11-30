@@ -1,49 +1,153 @@
 # Dear SSRU
 
-เว็บโปสการ์ดทำความรู้จักกันสำหรับสมาชิกที่ใช้อีเมล `@ssru.ac.th`
+A campus-exclusive social postcard web application built for Suan Sunandha Rajabhat University (`@ssru.ac.th`) students to create profile postcards, discover peers, send conversation requests, and chat safely.
 
-## Stack
+## Overview
 
-- Next.js + TypeScript — หน้าเว็บ
-- Express + TypeScript — API และการตรวจ Google token
-- MongoDB + Mongoose — ผู้ใช้ โปสการ์ด คำขอ บทสนทนา ข้อความ และรายงาน
-- Cloudinary — รูปที่สมาชิกอัปโหลด
+Dear SSRU combines a Next.js App Router frontend with an Express + TypeScript REST API, MongoDB persistence, Google Identity Services authentication, and Cloudinary media optimization. The platform is designed with privacy-first interaction flows: students must authenticate with a verified `@ssru.ac.th` Google account, and personal social handles (Instagram) remain hidden during discovery until both users mutually accept a conversation request.
 
-## โครงสร้าง
+## Key Features
 
-- `frontend/` — Next.js, หน้าเว็บ และรูปมอส
-- `backend/` — Express API, MongoDB models และระบบอัปโหลด
-- root — คำสั่งรันทั้งสองฝั่งและ deployment config
+- **University-Only Authentication** — Sign in via Google Identity Services with server-side ID token verification (`google-auth-library`), enforcing verified `@ssru.ac.th` hosted domain (`hd`) checks and issuing `HttpOnly`, `SameSite=Lax` JWT session cookies.
+- **Same-Origin API Proxy** — Next.js `rewrites()` proxies `/api/*` requests to the Express backend so secure cookies work reliably across mobile browsers (Safari / Chrome iOS & Android) without third-party cookie issues.
+- **Postcard Profiles & Onboarding** — Multi-photo profile creation with faculty, program, intention (`หาเพื่อน`, `หาคนคุย`, `หาความสัมพันธ์`), interests, and bio, validated end-to-end with Zod.
+- **Client & Cloud Image Optimization** — Client-side Canvas compression converts and resizes uploads to WebP (`<= 1600px`, target `<= 900KB`) before uploading to Cloudinary with automatic responsive delivery transformations (`c_limit,w_1600,q_auto:good,f_auto`).
+- **Discover & Browse** — Randomized postcard discovery feed alongside searchable, paginated directory filtering by faculty, program, intention, and keywords.
+- **Consent-First Messaging (Inbox)** — First messages arrive as reply requests that recipients can accept or decline; direct messaging and Instagram handles unlock only after acceptance, with live inbox polling.
+- **Safety & Admin Moderation** — In-app postcard reporting workflow with role-based access control (`requireAdmin`) restricted to the configured `OWNER_EMAIL`.
+- **Zero-Config Local Fallback** — Automatically falls back to an in-memory store and local file uploads when `MONGODB_URI` or Cloudinary credentials are omitted during local development.
 
-## เริ่มบนเครื่อง
+## Tech Stack
 
-1. คัดลอกค่าจาก `.env.example` ไป `.env.local` แล้วแก้ค่าที่ต้องการ
-2. รัน `npm run install:all`
-3. รัน `npm run dev` จาก root เพื่อเปิดทั้งสองฝั่ง
-4. เปิด `http://localhost:3000`
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | Next.js 16 (App Router, Turbopack), React 19, TypeScript, CSS |
+| **Backend** | Node.js, Express 5, TypeScript, Zod, Multer |
+| **Database** | MongoDB, Mongoose 9 (with in-memory dev fallback) |
+| **Auth & Security** | Google Identity Services (`google-auth-library`), JWT (`jsonwebtoken`), `HttpOnly` cookies, CORS |
+| **Media Storage** | Cloudinary (stream upload + CDN optimization), Client-side WebP compression |
+| **Deployment** | Vercel (Frontend) + Render (Backend API via `render.yaml`) |
 
-การเข้าสู่ระบบใช้ Google Identity Services เท่านั้น ต้องตั้ง `NEXT_PUBLIC_GOOGLE_CLIENT_ID` และ `GOOGLE_CLIENT_ID` ก่อนทดสอบ หากไม่ใส่ `MONGODB_URI` ข้อมูลจะอยู่ในหน่วยความจำและหายเมื่อปิด API
+## Architecture
 
-## เปิดใช้ระบบจริง
+```text
+Browser (Next.js App Router on Vercel)
+  │
+  ├── Google Identity Services (ID Token)
+  └── /api/* (Next.js Rewrites — Same-Origin Cookie Proxy)
+        │
+        ▼
+Express 5 REST API (TypeScript on Render)
+  ├── Google ID Token Verification (@ssru.ac.th) & JWT Cookie Auth
+  ├── Zod Request Validation & Multer Memory Uploads
+  ├── MongoDB Atlas (Users, Postcards, ReplyRequests, Messages, Reports)
+  └── Cloudinary CDN (Image Upload & Delivery)
+```
 
-- สร้าง Google OAuth Web Client และใส่ Client ID เดียวกันใน `NEXT_PUBLIC_GOOGLE_CLIENT_ID` และ `GOOGLE_CLIENT_ID`
-- ใน MongoDB Atlas สร้าง Database User, อนุญาต Network Access ของเครื่อง/API และใส่ connection string ใน `MONGODB_URI` (แนะนำตั้งชื่อฐานข้อมูลท้าย URL เช่น `/dear-ssru`)
-- เปลี่ยน `JWT_SECRET` เป็นค่าสุ่มยาว
-- ใส่อีเมลเจ้าของเว็บเพียงบัญชีเดียวใน `OWNER_EMAIL` เมนูและ API ผู้ดูแลจะเปิดให้บัญชีนี้เท่านั้น
-- ใส่ Cloudinary credentials ทั้งสามค่า
-- ตั้ง `BACKEND_URL` ที่ Vercel เป็น URL ของ Express ส่วนหน้าเว็บจะเรียก `/api` ผ่าน Vercel เพื่อให้คุกกี้ทำงานบน Safari และ Chrome มือถือ
-- ตั้ง `WEB_ORIGIN` ที่ Render เป็น URL ของ Next.js
+## Project Structure
 
-## Deploy
+```text
+dear-ssru/
+├── frontend/
+│   ├── app/
+│   │   ├── page.tsx                  # Landing page
+│   │   ├── signin/                   # Google Sign-In (@ssru.ac.th)
+│   │   ├── onboarding/               # Create / edit postcard profile
+│   │   ├── discover/                 # Randomized postcard discovery
+│   │   ├── browse/                   # Filterable & paginated directory
+│   │   ├── inbox/                    # Reply requests & direct messaging
+│   │   ├── admin/                    # Owner-only report moderation
+│   │   ├── community-guidelines/     # Community guidelines
+│   │   └── privacy/                  # Privacy policy
+│   ├── components/                   # Shared UI components
+│   ├── lib/                          # API client, academic catalog, image optimizer
+│   ├── next.config.ts                # Turbopack & /api rewrite proxy config
+│   └── vercel.json                   # Vercel deployment config
+├── backend/
+│   └── src/
+│       ├── index.ts                  # Express app, routes & error handling
+│       ├── config.ts                 # Environment configuration & domain check
+│       ├── middleware/auth.ts        # JWT cookie helpers, requireAuth, requireAdmin
+│       ├── models/                   # Mongoose schemas (User, Postcard, ReplyRequest, Message, Report)
+│       └── store.ts                  # Data access layer (MongoDB + in-memory fallback)
+├── .env.example                      # Environment variable template
+├── render.yaml                       # Render Blueprint for backend deployment
+└── package.json                      # Root scripts for running frontend & backend together
+```
 
-- ใช้ Git repository เดียวกันสำหรับทั้งสองบริการ
-- Frontend: Vercel ตั้ง Root Directory เป็น `frontend` แล้วอ่าน `frontend/vercel.json`
-- API: Render อ่าน `render.yaml`, ตั้ง Root Directory เป็น `backend`, ใช้ `npm run build`, `npm start` และตรวจ `/health`
-- ตั้ง `BACKEND_URL` และ `NEXT_PUBLIC_GOOGLE_CLIENT_ID` ที่ Vercel
-- ตั้งค่า MongoDB, Google, owner, CORS และ Cloudinary ตามรายการใน `render.yaml` ที่ Render
-- นำ URL ของ Vercel ไปใส่ `WEB_ORIGIN` ที่ Render และ Authorized JavaScript origins ใน Google Cloud
+## API Overview
 
-โปสการ์ดมอสถูก seed เป็นการ์ดแนะนำใบแรกหลัง onboarding จากรูปใน `frontend/public/mos` และเปิด IG ตามที่เจ้าของเว็บกำหนด การ์ดสมาชิกทั่วไปจะไม่ส่งข้อมูล Instagram ออกจาก endpoint สุ่มโปสการ์ด
+| Method | Endpoint | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/health` | Public | Health check endpoint |
+| `POST` | `/api/auth/google` | Public | Verify Google ID token (`@ssru.ac.th`) and issue JWT session cookie |
+| `POST` | `/api/auth/logout` | Public | Clear session cookie |
+| `GET` | `/api/auth/me` | Member | Get current authenticated user |
+| `PUT` | `/api/profile` | Member | Create or update user postcard profile |
+| `POST` | `/api/uploads` | Member | Upload up to 5 images (Cloudinary or local fallback) |
+| `GET` | `/api/postcards/random` | Member | Fetch randomized postcards for discovery |
+| `GET` | `/api/postcards/search` | Member | Search & filter postcards with pagination |
+| `POST` | `/api/replies` | Member | Send an initial reply request to a postcard |
+| `GET` | `/api/inbox` | Member | Fetch incoming requests and active conversations |
+| `POST` | `/api/replies/:requestId/respond` | Member | Accept or decline a reply request |
+| `GET` | `/api/conversations/:conversationId` | Member | Fetch messages in an accepted conversation |
+| `POST` | `/api/conversations/:conversationId/messages` | Member | Send a message in an accepted conversation |
+| `POST` | `/api/reports` | Member | Report a postcard |
+| `GET` | `/api/admin/reports` | Admin | View moderation reports (`OWNER_EMAIL` only) |
 
-สมาชิกส่งข้อความแรกเป็นคำขอได้ เจ้าของโปสการ์ดจะเห็นในหน้า Inbox และเลือกตอบรับหรือปฏิเสธ เมื่อรับแล้วทั้งคู่จึงคุยต่อและเห็น Instagram ที่อีกฝ่ายกรอกไว้ หน้า Inbox ดึงข้อความใหม่ทุก 4 วินาทีในเวอร์ชัน MVP นี้
-# dear_ssru
+## Getting Started
+
+### Prerequisites
+
+- Node.js `>= 22.13.0`
+- Google Cloud OAuth 2.0 Web Client ID
+- *(Optional for local dev)* MongoDB Atlas connection string & Cloudinary account
+
+### Local Development
+
+1. **Clone the repository and install dependencies**
+   ```bash
+   npm run install:all
+   ```
+
+2. **Configure environment variables**
+   ```bash
+   cp .env.example .env.local
+   ```
+   Update `.env.local` with your values (see [Environment Variables](#environment-variables)).
+
+3. **Run both frontend and backend concurrently**
+   ```bash
+   npm run dev
+   ```
+   - Frontend: `http://localhost:3000`
+   - Backend API: `http://localhost:4000`
+
+### Environment Variables
+
+| Variable | Side | Description |
+| --- | --- | --- |
+| `BACKEND_URL` | Frontend | Backend API base URL used by Next.js `/api/*` rewrites (default: `http://localhost:4000`) |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Frontend | Google OAuth 2.0 Web Client ID |
+| `PORT` | Backend | Express server port (default: `4000`) |
+| `WEB_ORIGIN` | Backend | Allowed frontend origin for CORS (e.g. `http://localhost:3000`) |
+| `MONGODB_URI` | Backend | MongoDB connection string (falls back to in-memory store if omitted) |
+| `JWT_SECRET` | Backend | Strong random secret for signing JWT session cookies |
+| `GOOGLE_CLIENT_ID` | Backend | Google OAuth 2.0 Web Client ID (must match frontend) |
+| `OWNER_EMAIL` | Backend | Single `@ssru.ac.th` admin account allowed to access `/admin` |
+| `CLOUDINARY_CLOUD_NAME` | Backend | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Backend | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Backend | Cloudinary API secret |
+
+## Scripts
+
+```bash
+npm run dev        # Start frontend & backend in parallel
+npm run build      # Build both frontend and backend
+npm run lint       # Run frontend ESLint and backend TypeScript typecheck
+```
+
+## Deployment
+
+- **Frontend (Vercel)**: Connect this repository with Root Directory set to `frontend` (uses `frontend/vercel.json`). Set `BACKEND_URL` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+- **Backend (Render)**: Deploy using the included `render.yaml` Blueprint (`rootDir: backend`, `healthCheckPath: /health`). Configure `MONGODB_URI`, `GOOGLE_CLIENT_ID`, `OWNER_EMAIL`, `WEB_ORIGIN`, and Cloudinary credentials in Render, and add your Vercel URL to Google Cloud Authorized JavaScript Origins.
